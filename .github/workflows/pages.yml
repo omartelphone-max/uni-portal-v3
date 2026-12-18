@@ -1,0 +1,32 @@
+name: Preview Page
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip public folder
+        run: |
+          mkdir -p unzipped site
+          unzip -q -o uni-portal-v3.zip -d unzipped
+          PUB=$(find unzipped -type d -name public | head -n 1)
+          cp -r "$PUB"/. site/
+          ls -la site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
