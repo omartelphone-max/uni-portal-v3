@@ -1,0 +1,37 @@
+name: Inspect Project
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip and list files
+        run: |
+          ZIP=$(find . -name "uni-portal-v3.zip" -type f | head -n 1)
+          echo "ZIP found: $ZIP"
+          mkdir -p unzipped
+          unzip -q -o "$ZIP" -d unzipped
+          find unzipped -type f | sort
+
+      - name: Show package.json
+        run: |
+          PKG=$(find unzipped -name package.json -type f | head -n 1)
+          echo "package.json at: $PKG"
+          cat "$PKG"
+          echo "PROJECT_DIR=$(dirname "$PKG")" >> "$GITHUB_ENV"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test run server
+        run: |
+          cd "$PROJECT_DIR"
+          node --version
+          timeout 8 node --no-warnings server.js || true
